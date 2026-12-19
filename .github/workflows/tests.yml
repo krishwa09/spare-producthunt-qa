@@ -1,0 +1,88 @@
+name: Tests
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+# Cancel superseded runs on the same branch to save runner minutes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: the workflow only needs to read the repository.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Type-check, API tests, E2E tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      CI: true
+      # Secrets are injected as env vars, never echoed. On a fork PR this
+      # resolves to an empty string and the authenticated tests skip
+      # themselves rather than failing the build.
+      PRODUCT_HUNT_API_TOKEN: ${{ secrets.PRODUCT_HUNT_API_TOKEN }}
+      PRODUCT_HUNT_API_URL: https://api.producthunt.com/v2/api/graphql
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # Report whether the token is configured WITHOUT revealing it. This makes
+      # a run with skipped auth tests self-explanatory months later.
+      - name: Report authentication mode
+        run: |
+          if [ -n "$PRODUCT_HUNT_API_TOKEN" ]; then
+            echo "API token present - authenticated API tests will run."
+          else
+            echo "::notice::No API token configured; authenticated API tests will skip."
+          fi
+
+      # Fails fast: a type error should not wait behind a network test suite.
+      - name: Type-check
+        run: bun run typecheck
+
+      # API tests run before E2E: they are faster, deterministic, and cover the
+      # highest-severity contract (the authentication boundary).
+      - name: Run API tests
+        run: bun test tests/api
+
+      - name: Install Google Chrome and system dependencies
+        run: bunx playwright install --with-deps chrome
+
+      - name: Run E2E tests
+        run: bunx playwright test
+
+      # `always()` so the report is available precisely when the run failed.
+      - name: Upload Playwright HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ github.run_id }}
+          path: playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      # Traces, screenshots and videos — only produced on failure, per the
+      # Playwright config, so this artifact is usually absent.
+      - name: Upload failure traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-artifacts-${{ github.run_id }}
+          path: test-results/
+          retention-days: 14
+          if-no-files-found: ignore

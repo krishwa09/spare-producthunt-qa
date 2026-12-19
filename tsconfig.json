@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    // Modern target: Bun and Playwright both run current V8/JSC, so no downlevelling needed.
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM"],
+
+    // Bun's globals (Bun.env, bun:test) come from this types package.
+    "types": ["bun", "@playwright/test"],
+
+    // --- Strictness: the assignment asks for strict mode. ---
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "exactOptionalPropertyTypes": true,
+
+    // --- Hygiene ---
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "verbatimModuleSyntax": true,
+
+    // Bun resolves `./types.ts` at runtime, so the imports carry the real
+    // extension. tsc needs this flag to accept them (valid only with noEmit).
+    "allowImportingTsExtensions": true,
+
+    // Type-check only; Bun and Playwright execute the TypeScript directly.
+    "noEmit": true
+  },
+  "include": ["tests/**/*.ts", "playwright.config.ts"],
+  "exclude": ["node_modules", "playwright-report", "test-results"]
+}

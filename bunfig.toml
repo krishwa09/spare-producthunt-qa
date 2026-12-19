@@ -1,0 +1,14 @@
+# Bun configuration.
+#
+# Bun loads `.env` automatically, so the API tests read PRODUCT_HUNT_API_TOKEN
+# without a dotenv dependency. Playwright does NOT do this, which is one reason
+# the E2E tests are kept free of any credential requirement.
+
+[test]
+# Keep Bun's test runner away from tests/e2e: those are Playwright specs and
+# would fail if Bun tried to execute them.
+root = "./tests/api"
+
+# Product Hunt is a live third-party service; a slow response should not be
+# reported as a test failure at the default 5s.
+timeout = 30000

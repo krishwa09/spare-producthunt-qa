@@ -1,0 +1,21 @@
+{
+  "name": "spare-producthunt-qa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "QA automation framework for Product Hunt: Playwright E2E + Bun GraphQL API tests",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:api": "bun test tests/api",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:recorded": "PH_HAR=fixtures/producthunt.har playwright test",
+    "test": "bun run typecheck && bun run test:api && bun run test:e2e",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/bun": "^1.1.14",
+    "typescript": "^5.7.2"
+  }
+}
